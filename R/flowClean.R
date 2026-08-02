@@ -1,14 +1,30 @@
-require(flowCore)
-require(sfsmisc)
-require(changepoint)
-require(bit)
-require(grid)
-Sys.setlocale('LC_ALL','C') ## Occasional multibyte string issue
+#require(flowCore)
+#require(sfsmisc)
+#require(changepoint)
+#require(bit)
+#require(grid)
+#Sys.setlocale('LC_ALL','C') ## Occasional multibyte string issue
 
+#' TDL
+#' 
+#' @param vec TDL
+#' 
+#' @noRd
 geo.mean <- function(vec){
   return(exp(mean(log(vec))))
 }
 
+#' TDL
+#' 
+#' @param dF TDL
+#' @param cutoff TDL
+#' @param params TDL
+#' @param markers TDL
+#' 
+#' @importFrom bit as.bit
+#' @importFrom stats median quantile
+#' 
+#' @noRd
 make_pops <- function(dF, cutoff, params, markers){
   dF <- dF[,params]
   cnames <- colnames(dF) 
@@ -38,6 +54,15 @@ make_pops <- function(dF, cutoff, params, markers){
   return(list("aphbit"=aphbit, "lengths"=lengths, "idx"=idx))
 }
 
+#' TDL
+#' 
+#' @param aphbit TDL
+#' @param markers TDL
+#' @param full Default is TRUE
+#' 
+#' @importFrom sfsmisc digitsBase
+#' 
+#' @noRd
 name_maker <- function(aphbit, markers, full=TRUE){
   v <- lapply(aphbit, function(x, d){
     if (x == 0) { return(rep.int(0, times=d)) }
@@ -65,6 +90,17 @@ name_maker <- function(aphbit, markers, full=TRUE){
   return(newv)
 }
 
+#' TDL
+#' 
+#' @param dF TDL
+#' @param cutoff TDL
+#' @param params TDL
+#' @param bins TDL
+#' @param nCellCutoff TDL
+#' @param markers TDL
+#' @param nstable TDL
+#' 
+#' @noRd
 get_pops <- function(dF, cutoff, params, bins, nCellCutoff, markers, nstable){
   poplist <- make_pops(dF, cutoff, params, markers)
   curr <- length(which(poplist$lengths >= nCellCutoff))
@@ -108,6 +144,51 @@ get_pops <- function(dF, cutoff, params, bins, nCellCutoff, markers, nstable){
   return(list("full"=perdf, "trim"=perdf.trim, "pops"=popdf))
 }
 
+#' clean.  For cleaning flow cytometry data. This function uses compositional
+#'  data analysis to identify errant  collection events.
+#' 
+#' @param fF flowFrame object containing experimental data to be cleaned.
+#' @param vectMarkers A vector of indices representing flow parameters
+#' to be examined.  These are considered as columns in the data matrix in
+#' which cells are rows and parameters are columns.  Generally this
+#' vector excludes indices for various 'scatter' parameters (e.g. 'FSC-A')
+#' @param filePrefixWithDir A string containing at least the desired
+#' name for the output flow file generated.  Can include directory
+#' structure and folder ('/' or '\') characters. 
+#' @param ext The file extension for the output flow file.
+#' @param binSize A number in [0,1]; represents the fraction of duration
+#' of collection per bin. Default is 0.01
+#' @param nCellCutoff An integer; represents the minimum number of cells
+#' a population must have to be included in analysis. Default is 500
+#' @param announce Print completion messages. If TRUE, will print message to
+#' screen if errors detected. Default is TRUE
+#' @param cutoff Method for determining threshold for parameter.  Can be
+#' "median" (default) or in [0, 1], which is interpreted as a
+#' percentile.  Integers > 1 will be interpreted as the fluorescence
+#' value to be used for a threshold. Default is "median"
+#' @param diagnostic If TRUE, will make PNG of populations in time bins,
+#'  and save with same prefix as specified in filePrefixWithDir. Default is FALSE
+#' @param fcMax Maximum allowable increase relative to presumed 'good' data.  Default is 1.3
+#' @param returnVector If desired, only return vector indicating if a given 
+#' cell is 'good' or 'bad'. Default is FALSE
+#' @param nstable The number of stable populations required to be
+#' observed during the duration of an experiment.  Default is 5.
+#' 
+#' @importFrom flowCore parameters keyword exprs
+#' @importFrom changepoint cpt.mean
+#' @importFrom grDevices png dev.off
+#' @importFrom stats runif
+#' 
+#' @export
+#' 
+#' @examples
+#' 
+#' 
+#' data(synPerturbed)
+#' synPerturbed.c <- clean(synPerturbed,
+#'  vectMarkers=c(5:17), filePrefixWithDir="sampleName",
+#'  ext="fcs")
+#' 
 clean <- function(fF, vectMarkers, filePrefixWithDir, ext, binSize=0.01, nCellCutoff=500,
                   announce=TRUE, cutoff="median", diagnostic=FALSE, fcMax=1.3,
                   returnVector=FALSE, nstable=5){
@@ -240,6 +321,11 @@ clean <- function(fF, vectMarkers, filePrefixWithDir, ext, binSize=0.01, nCellCu
   } 
 }
 
+#' TDL
+#' 
+#' @param vec TDL
+#' 
+#' @noRd
 makeSeries <- function(vec){
     out <- list()
     out[[1]] <-  holder <- vec[1]
@@ -257,6 +343,13 @@ makeSeries <- function(vec){
     out
 }
 
+#' TDL
+#' 
+#' @param bad TDL
+#' @param weird TDL
+#' @param maxBin TDL
+#' 
+#' @noRd
 fix.weird <- function(bad, weird, maxBin){
     
     if(is.null(bad)){ return(weird) }
@@ -290,11 +383,23 @@ fix.weird <- function(bad, weird, maxBin){
     ser.b
 }
 
+#' TDL
+#' 
+#' @param data TDL
+#' @param l TDL
+#' 
+#' @noRd
 loglik <- function(data, l){
     n <- length(data)
     sum(data, na.rm=TRUE) * log(l) - n*l
 }
 
+#' TDL
+#' 
+#' @param sums TDL
+#' @param seed TDL
+#' 
+#' @noRd
 getUnlikely <- function(sums, seed){
    set.seed(seed)
    idx <- sample(1:length(sums))
@@ -311,7 +416,22 @@ getUnlikely <- function(sums, seed){
    weird
 }
 
-
+#' TDL
+#' 
+#' @param fF TDL
+#' @param GoodVsBad TDL
+#' @param filePrefixWithDir TDL
+#' @param numbins TDL
+#' @param nCellCutoff TDL
+#' @param ext TDL
+#' @param stablePops
+#' 
+#' @importFrom flowCore exprs parameters description parameters<- description<-
+#' @importFrom methods new
+#' @importClassesFrom flowCore flowFrame
+#' @importClassesFrom Biobase AnnotatedDataFrame
+#' 
+#' @noRd
 makeFCS <- function(fF, GoodVsBad, filePrefixWithDir, numbins, nCellCutoff, ext, stablePops){
   ex <- exprs(fF)
   rs <- attr(exprs(fF), "ranges")
@@ -349,6 +469,15 @@ makeFCS <- function(fF, GoodVsBad, filePrefixWithDir, numbins, nCellCutoff, ext,
   outFCS
 }  
 
+#' TDL
+#' 
+#' @param dF TDL
+#' @param ylab TDL
+#' @param bad TDL
+#' 
+#' @importFrom graphics plot points abline
+#' 
+#' @noRd
 diagnosticPlot <- function(dF, ylab, bad){
   bins <- ncol(dF)
   pops <- nrow(dF)
@@ -360,6 +489,12 @@ diagnosticPlot <- function(dF, ylab, bad){
   abline(h=0, col=4)
 }
 
+#' TDL
+#' 
+#' @param dF TDL
+#' @param minim Default is "1e-7"
+#' 
+#' @noRd
 cen.log.ratio <- function(dF, minim=1e-7){
   #element-wise statistic
   sums <- unlist(apply(dF, 1, sum))
@@ -382,6 +517,13 @@ cen.log.ratio <- function(dF, minim=1e-7){
   return(rev_df)
 }
 
+#' TDL
+#' 
+#' @param cpt TDL
+#' 
+#' @importFrom changepoint cpts
+#' 
+#' @noRd
 getCPTs <- function(cpt){
     methodFound <- slotFound <- FALSE
     out <- NULL
@@ -397,6 +539,14 @@ getCPTs <- function(cpt){
     else { return(NULL) }
 }
 
+#' TDL
+#' 
+#' @param cpt TDL
+#' @param k Default is 1.3
+#' 
+#' @importFrom changepoint param.est data.set
+#' 
+#' @noRd
 getBad <- function(cpt, k=1.3){
     pts <- getCPTs(cpt)
     if (length(pts) == 0) {
@@ -420,6 +570,11 @@ getBad <- function(cpt, k=1.3){
     unlist(bad)
 }
 
+#' TDL
+#' 
+#' @param bins TDL
+#' 
+#' @noRd
 bin.unlist <- function(bins){
    cls <- lapply(bins, is.list)
    bins2 <- list()
@@ -433,6 +588,11 @@ bin.unlist <- function(bins){
    bins2
 }
 
+#' TDL
+#' 
+#' @param bins
+#' 
+#' @noRd
 posList <- function(bins){
     ids <- sapply(bins, function(xx){
         if (length(xx) == 1 && xx == -1){ return(FALSE) }
@@ -441,6 +601,12 @@ posList <- function(bins){
     return(bins[ids])
 }
 
+#' TDL
+#' 
+#' @param vectr TDL
+#' @param max.x TDL
+#' 
+#' @noRd
 cl.iter <- function(vectr, max.x){
    bins <- lapply(vectr, cl, vectr=vectr, max.x=max.x)
 #   browser()
@@ -448,6 +614,13 @@ cl.iter <- function(vectr, max.x){
    bins
 }
  
+#' TDL
+#' 
+#' @param x TDL
+#' @param vect TDL
+#' @param max.x TDL
+#' 
+#' @noRd
 cl <- function(x, vectr, max.x){
   id <- which(x == vectr)
   if (x == 1){
@@ -476,7 +649,12 @@ cl <- function(x, vectr, max.x){
   }
 }
 
-
+#' TDL
+#' 
+#' @param dF TDL
+#' @param p Default is NULL
+#' 
+#' @noRd
 lp <- function(dF, p=NULL){
   xnorms <- apply(dF, 2, function(x){
     pos <- x[which(x > 0)]

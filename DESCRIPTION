@@ -1,13 +1,35 @@
-Package: flowClean
-Version: 1.35.3
-Title: flowClean
+Package: flowClean2
+Type: Package
+Title: A quality control tool for flow cytometry data based on compositional data analysis
+Version: 1.51.1
 Description: A quality control tool for flow cytometry data based on compositional data analysis.
-Author: Kipper Fletez-Brant
-Maintainer: Kipper Fletez-Brant <cafletezbrant@gmail.com>
-Depends: R (>= 2.15.0), flowCore
-Imports: bit, changepoint, sfsmisc
-Suggests: flowViz, grid, gridExtra
+Authors@R: 
+    person("Kipper", "Fletez-Brant", , "cafletezbrant@gmail.com", role = c("aut", "cre"))
 License: Artistic-2.0
-LazyLoad: yes
+Encoding: UTF-8
+LazyData: FALSE
+URL: https://davidrach.github.io/flowClean2/
+BugReports: https://github.com/cafletezbrant/flowClean/issues
+RoxygenNote: 7.3.3
+Imports:
+    Biobase,
+    flowCore,
+    bit,
+    changepoint,
+    sfsmisc,
+    grDevices,
+    graphics,
+    methods
+Depends: R (>= 2.15.0)
+Suggests:
+    flowViz,
+    grid,
+    gridExtra,
+    knitr,
+    testthat (>= 3.0.0),
+    withr
 biocViews: FlowCytometry, QualityControl, ImmunoOncology
 NeedsCompilation: no
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+StagedInstall: no
